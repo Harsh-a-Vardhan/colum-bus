@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Floating Arcade Van</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-image: url('./bg.png');
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+            background-color: #0f172a;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .pixelated-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        /* Floating animation for the van */
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+        .floating-van {
+            animation: float 6s ease-in-out infinite;
+            z-index: 10; /* Ensure van is above the sky */
+        }
+        #van-shell {
+            background-image: url('./van.png');
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center bottom;
+        }
+        #van-shell.van-celebrate {
+            filter: drop-shadow(0 0 35px rgba(16, 185, 129, 0.7));
+        }
+
+        /* Shake animation for the Magic 8-Ball */
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            10% { transform: translate(-2px, -3px) rotate(-2deg); }
+            20% { transform: translate(3px, 0px) rotate(3deg); }
+            30% { transform: translate(-4px, 2px) rotate(-3deg); }
+            40% { transform: translate(4px, -2px) rotate(2deg); }
+            50% { transform: translate(-4px, 3px) rotate(-1deg); }
+            60% { transform: translate(3px, 1px) rotate(0deg); }
+            70% { transform: translate(-2px, 2px) rotate(2deg); }
+            80% { transform: translate(3px, -2px) rotate(-2deg); }
+            90% { transform: translate(-2px, 3px) rotate(3deg); }
+        }
+        .shake {
+            animation: shake 0.6s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        
+        /* Driver Hover Animation */
+        @keyframes driver-hover-shake {
+            0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+            20% { transform: translate3d(-2px, -1px, 0) rotate(-1.2deg); }
+            40% { transform: translate3d(2px, 1px, 0) rotate(1.3deg); }
+            60% { transform: translate3d(-1px, 2px, 0) rotate(-1deg); }
+            80% { transform: translate3d(1px, -2px, 0) rotate(1deg); }
+        }
+        .driver-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            will-change: transform;
+        }
+        .driver-slot:hover img {
+            animation: driver-hover-shake 0.8s ease-in-out infinite;
+        }
+
+        /* Window base styles */
+        .window {
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .window .pixelated-font {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Game window specific styles */
+        .game-window {
+            background-color: rgba(49, 46, 129, 0.6); /* Dark Indigo/Purple Tint */
+        }
+        .game-window:hover {
+            background-color: #FDBA74;
+            box-shadow: 0 0 15px 5px rgba(253, 224, 71, 0.6), 0 0 25px 10px rgba(245, 158, 11, 0.4);
+            transform: scale(1.05);
+            cursor: pointer;
+        }
+        
+        .barricaded {
+            position: relative;
+        }
+        
+        .barricaded::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: rgba(16, 185, 129, 0.5); /* Emerald overlay at 50% */
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .image-window img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            pointer-events: none;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Tic Tac Toe cell sizing */
+        .ttt-board {
+            display: grid;
+            grid-template-columns: repeat(3, 64px);
+            grid-template-rows: repeat(3, 64px);
+            gap: 4px;
+            width: 200px;
+            height: 200px;
+            margin: auto;
+        }
+
+        .ttt-cell {
+            width: 64px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            line-height: 1;
+            box-sizing: border-box;
+            background-color: #4A5568;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .ttt-cell:hover {
+            background-color: #64748B;
+        }
+
+        .ttt-cell.text-red-400 { color: #F87171; }
+        .ttt-cell.text-blue-400 { color: #60A5FA; }
+
+        /* Maze game grid styles */
+        .maze-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 1px;
+        }
+        .maze-cell {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .wall { background-color: #4a5568; }
+        .path { background-color: #d1d5db; }
+        
+        .cup {
+            transition: transform 0.5s ease-in-out;
+        }
+
+        /* Night Sky Elements */
+        .sky {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0; 
+            overflow: hidden;
+        }
+        
+        .cloud {
+            position: absolute;
+            background: #475569;
+            border-radius: 100px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            opacity: 0.6;
+        }
+        .cloud:before, .cloud:after {
+            content: '';
+            position: absolute;
+            background: #334155;
+            border-radius: 100px;
+        }
+        .cloud:before { width: 100px; height: 80px; top: -40px; left: 25px; transform: rotate(30deg); }
+        .cloud:after { width: 120px; height: 120px; top: -60px; left: auto; right: 20px; }
+        .cloud1 { top: 20%; left: -200px; width: 200px; height: 60px; animation: drift 30s linear infinite; }
+        .cloud2 { top: 50%; left: -250px; width: 250px; height: 75px; animation: drift 45s linear infinite 5s; }
+        .cloud3 { top: 70%; left: -150px; width: 150px; height: 50px; animation: drift 25s linear infinite 10s; }
+        @keyframes drift {
+          from { transform: translateX(-250px); }
+          to   { transform: translateX(110vw); }
+        }
+        /* Golden Magic 8-Ball Styles */
+        .golden {
+            background-color: #cdb73e !important;
+            border-color: #efbc3c !important;
+        }
+        .golden #magic-8-ball-view {
+            background-color: #800080 !important;
+        }
+        .golden #magic-8-ball-text {
+            color: #FFFFFF !important;
+        }
+
+        /* Mobile Warning */
+        #mobile-warning {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0,0,0,0.8);
+            color: white;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1rem;
+            z-index: 100;
+            font-size: 1.2rem;
+            transition: opacity 0.5s ease;
+        }
+        #mobile-warning.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body class="text-white">
+
+    <div id="mobile-warning">
+        <p>This experience is not optimised for mobile.<br>Touch screen to continue.</p>
+    </div>
+
+    <div class="sky">
+        <div class="cloud cloud1"></div>
+        <div class="cloud cloud2"></div>
+        <div class="cloud cloud3"></div>
+    </div>
+
+    <div id="van-shell" class="relative w-[850px] max-w-full h-[361px] floating-van">
+        <div class="driver-slot absolute w-[80px] h-[80px] top-[55px] left-[196px] flex items-center justify-center">
+            <img src="./driver.png" alt="Van driver" class="pointer-events-none select-none">
+        </div>
+
+        <!-- top-[50px] for windows -->
+        <div id="tic-tac-toe-window" class="window game-window image-window absolute w-[139px] h-[86px] top-[50px] left-[314px] rounded-2xl border-4 border-neutral-800 p-0">
+            <img src="./ttt.png" alt="Tic Tac Toe game preview" class="block w-full h-full object-cover pointer-events-none">
+        </div>
+        <div id="maze-window" class="window game-window image-window absolute w-[130px] h-[86px] top-[50px] left-[470px] rounded-2xl border-4 border-neutral-800 p-0">
+            <img src="./maze.png" alt="Maze game preview" class="block w-full h-full object-cover pointer-events-none">
+        </div>
+        <div id="cup-shuffle-window" class="window game-window image-window absolute w-[160px] h-[86px] top-[50px] left-[616px] rounded-2xl border-4 border-neutral-800 p-0">
+            <img src="./cs.png" alt="Cup Shuffle game preview" class="block w-full h-full object-cover pointer-events-none">
+        </div>
+
+        <div id="magic-8-ball" class="absolute bg-gray-950 w-44 h-44 scale-[0.7] bottom-[-27px] left-[590px] rounded-full border-4 border-gray-600 flex items-center justify-center cursor-pointer transition-transform duration-200 hover:scale-105 shadow-lg z-10">
+            <div id="magic-8-ball-view" class="bg-[#25577a] w-28 h-28 rounded-full flex items-center justify-center text-center p-2">
+                <span id="magic-8-ball-text" class="pixelated-font text-5xl text-white opacity-80">8</span>
+            </div>
+        </div>
+    </div>
+    
+    <div id="game-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+        <div id="game-container" class="bg-gray-800 rounded-2xl p-6 md:p-8 shadow-2xl border-2 border-emerald-500 w-full max-w-md relative">
+            <button id="close-modal-btn" class="absolute top-4 right-4 text-gray-400 hover:text-white text-3xl">&times;</button>
+            <h2 id="game-title" class="pixelated-font text-2xl md:text-3xl text-center mb-6 text-emerald-400">Game Title</h2>
+            <div id="game-content" class="text-center"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- Mobile Warning ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const mobileWarning = document.getElementById('mobile-warning');
+            if (/Mobi|Android/i.test(navigator.userAgent)) {
+                mobileWarning.style.display = 'flex';
+                
+                const dismissWarning = () => {
+                    mobileWarning.classList.add('fade-out');
+                    setTimeout(() => {
+                        mobileWarning.style.display = 'none';
+                    }, 500); // Match CSS transition time
+                    mobileWarning.removeEventListener('touchstart', dismissWarning);
+                };
+                mobileWarning.addEventListener('touchstart', dismissWarning);
+            }
+        });
+        const gameModal = document.getElementById('game-modal');
+        const gameContainer = document.getElementById('game-container');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const gameTitle = document.getElementById('game-title');
+        const gameContent = document.getElementById('game-content');
+        
+        let gamesCompleted = {
+            ticTacToe: false,
+            maze: false,
+            cupShuffle: false
+        };
+
+        let mazeMoveHandler = null; 
+
+        function openModal(title, contentHTML) {
+            gameTitle.innerText = title;
+            gameContent.innerHTML = contentHTML;
+            gameModal.classList.remove('hidden');
+            gameModal.classList.add('flex');
+        }
+
+        function closeModal() {
+            gameModal.classList.add('hidden');
+            gameModal.classList.remove('flex');
+            gameContent.innerHTML = '';
+            if (mazeMoveHandler) {
+                document.removeEventListener('keydown', mazeMoveHandler);
+                mazeMoveHandler = null;
+            }
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        gameModal.addEventListener('click', (e) => {
+            if (e.target === gameModal) {
+                closeModal();
+            }
+        });
+        
+        function barricadeWindow(gameName) {
+            document.getElementById(`${gameName}-window`).classList.add('barricaded');
+        }
+
+        function checkAllGamesComplete() {
+            if (gamesCompleted.ticTacToe && gamesCompleted.maze && gamesCompleted.cupShuffle) {
+                document.getElementById('magic-8-ball').classList.add('golden');
+                const vanShell = document.getElementById('van-shell');
+                if (vanShell) {
+                    vanShell.classList.add('van-celebrate');
+                }
+            }
+        }
+        
+        const magic8Ball = document.getElementById('magic-8-ball');
+        const magic8BallText = document.getElementById('magic-8-ball-text');
+        const eightBallAnswers = ["It is certain.","Without a doubt.","Yes, definitely.","You may rely on it.","As I see it, yes.","Most likely.","Outlook good.","Yes.","Signs point to yes.","Reply hazy, try again.","Cannot predict now.","Concentrate and ask again.","Don't count on it.","My reply is no.","My sources say no.","Outlook not so good.","Very doubtful."];
+        let isShaking = false;
+        magic8Ball.addEventListener('click', () => {
+            if (isShaking) return;
+            isShaking = true;
+            magic8Ball.classList.add('shake');
+            magic8BallText.style.opacity = '0';
+            setTimeout(() => {
+                magic8BallText.textContent = eightBallAnswers[Math.floor(Math.random() * eightBallAnswers.length)];
+                magic8BallText.classList.remove('text-5xl');
+                magic8BallText.classList.add('text-sm');
+                magic8BallText.style.opacity = '1';
+            }, 300);
+            setTimeout(() => {
+                magic8Ball.classList.remove('shake');
+                isShaking = false;
+                 setTimeout(() => {
+                    magic8BallText.style.opacity = '0';
+                    setTimeout(() => {
+                        magic8BallText.textContent = '8';
+                        magic8BallText.classList.remove('text-sm');
+                        magic8BallText.classList.add('text-5xl');
+                        magic8BallText.style.opacity = '0.8';
+                    }, 300);
+                }, 2000);
+            }, 600);
+        });
+        
+        document.getElementById('tic-tac-toe-window').addEventListener('click', () => {
+            const content = `<div class="flex justify-center mb-4 space-x-2"><button id="ttt-easy-btn" class="px-3 py-1 rounded bg-gray-600 pixelated-font text-xs">Easy</button><button id="ttt-hard-btn" class="px-3 py-1 rounded bg-emerald-700 pixelated-font text-xs">Hard</button></div><div id="ttt-status" class="mb-4 h-6 pixelated-font">Your Turn (X)</div><div id="ttt-board" class="ttt-board">${Array(9).fill().map((_, i) => `<div class="ttt-cell" data-index="${i}"></div>`).join('')}</div><button id="ttt-reset" class="mt-6 bg-emerald-500 hover:bg-emerald-600 px-6 py-2 rounded-lg pixelated-font text-sm">Reset</button>`;
+            openModal('Tic Tac Toe', content);
+            initTicTacToe();
+        });
+
+        function initTicTacToe() {
+            const statusDisplay = document.getElementById('ttt-status');
+            const cells = document.querySelectorAll('.ttt-cell');
+            const resetButton = document.getElementById('ttt-reset');
+            const easyBtn = document.getElementById('ttt-easy-btn');
+            const hardBtn = document.getElementById('ttt-hard-btn');
+            let gameActive = true, player = "X", computer = "O", gameState = ["","","","","","","","",""], difficulty = 'hard';
+            
+            easyBtn.addEventListener('click', () => { difficulty = 'easy'; easyBtn.classList.replace('bg-gray-600', 'bg-emerald-700'); hardBtn.classList.replace('bg-emerald-700', 'bg-gray-600'); handleReset(); });
+            hardBtn.addEventListener('click', () => { difficulty = 'hard'; hardBtn.classList.replace('bg-gray-600', 'bg-emerald-700'); easyBtn.classList.replace('bg-emerald-700', 'bg-gray-600'); handleReset(); });
+            const winningConditions = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            
+            function checkWinner() { 
+                for (let i=0; i<winningConditions.length; i++) { 
+                    const [a,b,c] = winningConditions[i]; 
+                    if (gameState[a] && gameState[a]===gameState[b] && gameState[a]===gameState[c]) return gameState[a]; 
+                } 
+                if (!gameState.includes("")) return 'T'; 
+                return null; 
+            }
+
+            function computerMove() {
+                let move;
+                if (difficulty === 'hard') {
+                    // Minimax for hard difficulty
+                    const findBestMove = (board) => {
+                        let bestVal = -Infinity;
+                        let bestMove = -1;
+                        for (let i = 0; i < 9; i++) {
+                            if (board[i] === "") {
+                                board[i] = computer;
+                                let moveVal = minimax(board, 0, false);
+                                board[i] = "";
+                                if (moveVal > bestVal) {
+                                    bestMove = i;
+                                    bestVal = moveVal;
+                                }
+                            }
+                        }
+                        return bestMove;
+                    };
+                    move = findBestMove(gameState);
+                } else { // Easy difficulty
+                    const available = gameState.map((c, i) => c==="" ? i : null).filter(v => v!==null);
+                    move = available.length > 0 ? available[Math.floor(Math.random() * available.length)] : -1;
+                }
+                
+                if (move !== -1) { 
+                    gameState[move] = computer; 
+                    cells[move].innerHTML = computer; 
+                    cells[move].classList.add('text-blue-400'); 
+                }
+                const winner = checkWinner(); 
+                if (winner) { 
+                    endGame(winner); 
+                } else { 
+                    statusDisplay.innerHTML = "Your Turn (X)"; 
+                    gameActive = true; 
+                }
+            }
+
+            function minimax(board, depth, isMaximizing) {
+                let score = evaluate(board);
+                if (score === 10) return score - depth;
+                if (score === -10) return score + depth;
+                if (!board.includes("")) return 0;
+
+                if (isMaximizing) {
+                    let best = -Infinity;
+                    for (let i = 0; i < 9; i++) {
+                        if (board[i] === '') {
+                            board[i] = computer;
+                            best = Math.max(best, minimax(board, depth + 1, !isMaximizing));
+                            board[i] = '';
+                        }
+                    }
+                    return best;
+                } else {
+                    let best = Infinity;
+                    for (let i = 0; i < 9; i++) {
+                        if (board[i] === '') {
+                            board[i] = player;
+                            best = Math.min(best, minimax(board, depth + 1, !isMaximizing));
+                            board[i] = '';
+                        }
+                    }
+                    return best;
+                }
+            }
+
+            function evaluate(b) {
+                for (let i = 0; i < winningConditions.length; i++) {
+                    const [a, b, c] = winningConditions[i];
+                    if (b[a] && b[a] === b[b] && b[a] === b[c]) {
+                        if (b[a] === computer) return 10;
+                        if (b[a] === player) return -10;
+                    }
+                }
+                return 0;
+            }
+
+            function endGame(winner) { 
+                gameActive = false; 
+                if (winner === 'T') { 
+                    statusDisplay.innerHTML = "It's a Draw!"; 
+                } else { 
+                    statusDisplay.innerHTML = `${winner === player ? 'You have' : 'Computer has'} won!`; 
+                    if (winner === player && !gamesCompleted.ticTacToe) { 
+                        gamesCompleted.ticTacToe = true; 
+                        barricadeWindow('tic-tac-toe'); 
+                        checkAllGamesComplete(); 
+                    } 
+                } 
+            }
+
+            function handleCellClick(e) { 
+                const i = parseInt(e.target.getAttribute('data-index')); 
+                if (gameState[i] !== "" || !gameActive) return; 
+                
+                gameState[i] = player; 
+                e.target.innerHTML = player; 
+                e.target.classList.add('text-red-400'); 
+                
+                let winner = checkWinner(); 
+                if (winner) { 
+                    endGame(winner); 
+                    return; 
+                } 
+                
+                statusDisplay.innerHTML = "Computer is thinking..."; 
+                gameActive = false; 
+                setTimeout(computerMove, 250); 
+            }
+
+            function handleReset() { 
+                gameActive = true; 
+                gameState = ["","","","","","","","",""]; 
+                statusDisplay.innerHTML = "Your Turn (X)"; 
+                cells.forEach(c => { 
+                    c.innerHTML = ""; 
+                    c.classList.remove('text-red-400', 'text-blue-400'); 
+                }); 
+            }
+
+            statusDisplay.innerHTML = "Your Turn (X)"; 
+            cells.forEach(c => c.addEventListener('click', handleCellClick)); 
+            resetButton.addEventListener('click', handleReset);
+        }
+        
+        document.getElementById('maze-window').addEventListener('click', () => {
+            const content = `<div class="mb-4 text-sm pixelated-font">Help the mouse (🐭) find the cheese (🧀)! Use Arrow Keys.</div><div id="maze-container" class="maze-grid bg-gray-900 p-2 rounded-md mx-auto"></div><p id="maze-message" class="mt-4 h-4 text-sm pixelated-font"></p><button id="maze-reset-btn" class="mt-6 bg-emerald-500 hover:bg-emerald-600 px-6 py-2 rounded-lg pixelated-font text-sm">New Maze</button>`;
+            openModal('Mouse Maze', content);
+            initMazeGame();
+        });
+
+        function initMazeGame() {
+            const mazeContainer = document.getElementById('maze-container');
+            const mazeMessage = document.getElementById('maze-message');
+            const resetButton = document.getElementById('maze-reset-btn');
+
+            const mazeLayouts = [
+                [1,2,0,0,0,1,1,1,1,1, 1,1,1,1,0,1,3,0,0,1, 1,0,0,0,0,1,0,1,0,1, 1,0,1,1,1,1,0,1,0,1, 1,0,1,0,0,0,0,1,0,1, 1,0,1,0,1,1,1,1,0,1, 1,0,1,0,1,0,0,0,0,1, 1,0,1,0,1,0,1,1,1,1, 1,0,0,0,1,0,0,0,0,1, 1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1,3,1, 1,0,0,0,1,0,0,0,0,1, 1,0,1,0,1,0,1,1,0,1, 1,0,1,0,0,0,1,0,0,1, 1,0,1,1,1,1,1,0,1,1, 1,0,0,0,0,0,1,0,1,1, 1,1,1,1,1,0,1,0,1,1, 1,0,0,0,1,0,1,0,0,1, 1,2,1,0,0,0,1,1,0,1, 1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1,1,1, 1,0,0,0,0,0,1,0,0,1, 1,0,1,1,1,0,1,0,1,1, 1,0,1,0,0,0,1,0,1,1, 1,0,1,0,1,1,1,0,0,1, 1,0,1,0,1,0,0,0,1,1, 1,0,1,0,1,0,1,1,1,1, 1,3,1,0,1,0,0,0,0,1, 1,1,1,0,1,1,1,1,2,1, 1,1,1,1,1,1,1,1,1,1],
+                [1,2,0,0,0,0,0,0,0,1, 1,1,1,1,1,1,1,1,0,1, 1,0,0,0,0,0,0,1,0,1, 1,0,1,1,1,1,1,1,0,1, 1,0,1,0,0,0,0,0,0,1, 1,0,1,0,1,1,1,1,1,1, 1,0,1,0,1,0,0,0,0,1, 1,0,1,0,1,0,1,1,0,1, 1,0,0,0,1,3,0,0,0,1, 1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1,1,1, 1,3,0,1,0,0,0,0,0,1, 1,1,0,1,0,1,1,1,0,1, 1,0,0,0,0,1,0,0,0,1, 1,0,1,1,1,1,0,1,1,1, 1,0,0,0,0,0,0,1,0,1, 1,1,1,1,1,1,1,1,0,1, 1,0,0,0,0,0,0,0,0,1, 1,2,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1,1,1, 1,0,0,0,0,0,0,1,2,1, 1,0,1,1,1,1,0,1,0,1, 1,0,1,0,0,0,0,1,0,1, 1,0,1,0,1,1,1,1,0,1, 1,0,1,0,1,0,0,0,0,1, 1,0,1,0,1,0,1,1,1,1, 1,0,1,0,1,0,1,0,0,1, 1,3,0,0,1,0,0,0,0,1, 1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1,1,1, 1,2,0,0,0,0,1,0,0,1, 1,1,1,1,1,0,1,0,1,1, 1,0,0,0,0,0,1,0,1,1, 1,0,1,1,1,0,1,0,1,1, 1,0,1,0,0,0,1,0,1,1, 1,0,1,0,1,1,1,0,1,1, 1,0,1,0,0,0,0,0,1,1, 1,0,1,1,1,1,1,3,0,1, 1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,3,1,1,1,1,1,1, 1,0,0,0,0,0,0,0,1,1, 1,0,1,1,1,1,1,0,1,1, 1,0,1,0,0,0,1,0,1,1, 1,0,1,0,1,0,1,0,1,1, 1,0,1,0,1,0,1,0,0,1, 1,0,1,0,1,0,1,1,0,1, 1,0,1,0,1,0,0,0,0,1, 1,0,1,0,1,1,1,1,2,1, 1,1,1,1,1,1,1,1,1,1],
+                [1,2,0,0,0,0,0,0,0,1, 1,1,1,1,1,1,1,1,0,1, 1,0,0,0,1,0,0,0,0,1, 1,0,1,0,1,0,1,1,1,1, 1,0,1,0,1,0,1,0,0,1, 1,0,1,0,1,0,1,0,1,1, 1,0,1,0,1,0,1,0,1,1, 1,0,1,0,1,0,1,0,1,1, 1,0,0,0,1,0,0,0,3,1, 1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1,1,1, 1,2,0,0,1,0,0,0,0,1, 1,1,1,0,1,0,1,1,0,1, 1,0,0,0,1,0,1,0,0,1, 1,0,1,1,1,0,1,0,1,1, 1,0,0,0,1,0,1,0,1,1, 1,1,1,0,1,0,1,0,1,1, 1,0,0,0,0,0,1,0,1,1, 1,0,1,1,1,1,1,0,3,1, 1,1,1,1,1,1,1,1,1,1],
+            ];
+            
+            let mazeLayout, cols, playerPos;
+            
+            function setupNewMaze() {
+                mazeLayout = JSON.parse(JSON.stringify(mazeLayouts[Math.floor(Math.random() * mazeLayouts.length)]));
+                cols = 10;
+                playerPos = mazeLayout.indexOf(2);
+                mazeLayout[playerPos] = 0; 
+                mazeMessage.textContent = '';
+                drawMaze();
+
+                if (mazeMoveHandler) {
+                    document.removeEventListener('keydown', mazeMoveHandler);
+                }
+                mazeMoveHandler = (e) => movePlayer(e);
+                document.addEventListener('keydown', mazeMoveHandler);
+            }
+
+            function drawMaze() {
+                mazeContainer.innerHTML = '';
+                mazeLayout.forEach((cell, index) => {
+                    const cellDiv = document.createElement('div');
+                    cellDiv.classList.add('maze-cell');
+                    if (index === playerPos) cellDiv.innerHTML = '🐭';
+                    else if (cell === 1) cellDiv.classList.add('wall');
+                    else if (cell === 0) cellDiv.classList.add('path');
+                    else if (cell === 3) cellDiv.innerHTML = '🧀';
+                    mazeContainer.appendChild(cellDiv);
+                });
+            }
+
+            function movePlayer(e) {
+                if (!document.getElementById('maze-container')) { 
+                    document.removeEventListener('keydown', mazeMoveHandler);
+                    mazeMoveHandler = null;
+                    return;
+                }
+                let newPos = playerPos;
+                switch(e.key) {
+                    case 'ArrowUp': newPos -= cols; break;
+                    case 'ArrowDown': newPos += cols; break;
+                    case 'ArrowLeft': newPos -= 1; break;
+                    case 'ArrowRight': newPos += 1; break;
+                    default: return;
+                }
+                if (newPos < 0 || newPos >= mazeLayout.length || mazeLayout[newPos] === 1) return;
+                const won = mazeLayout[newPos] === 3;
+                playerPos = newPos;
+                drawMaze();
+                if (won) {
+                    mazeMessage.textContent = 'You got the cheese!';
+                    document.removeEventListener('keydown', mazeMoveHandler);
+                    mazeMoveHandler = null;
+                    if (!gamesCompleted.maze) {
+                        gamesCompleted.maze = true;
+                        barricadeWindow('maze');
+                        checkAllGamesComplete();
+                    }
+                    setTimeout(closeModal, 1500);
+                }
+            }
+            
+            setupNewMaze();
+            document.getElementById('maze-reset-btn').addEventListener('click', setupNewMaze);
+        }
+
+        document.getElementById('cup-shuffle-window').addEventListener('click', () => {
+            const content = `<div class="mb-4 text-sm pixelated-font">Find the green ball! Click "Shuffle" to start.</div><div id="cup-area" class="flex justify-around items-end h-32 relative"><div id="cup-1" class="cup w-20 h-24 bg-red-500 rounded-t-full relative flex justify-center"></div><div id="cup-2" class="cup w-20 h-24 bg-red-500 rounded-t-full relative flex justify-center"></div><div id="cup-3" class="cup w-20 h-24 bg-red-500 rounded-t-full relative flex justify-center"></div><div id="ball" class="absolute w-8 h-8 bg-emerald-400 rounded-full bottom-2 transition-all duration-500"></div></div><div id="cup-message" class="mt-4 h-6 text-sm pixelated-font"></div><button id="shuffle-btn" class="mt-4 bg-emerald-500 hover:bg-emerald-600 px-6 py-2 rounded-lg pixelated-font text-sm">Shuffle</button>`;
+            openModal('Cup Shuffle', content);
+            initCupShuffle();
+        });
+
+        function initCupShuffle() {
+            const cups = [document.getElementById('cup-1'), document.getElementById('cup-2'), document.getElementById('cup-3')];
+            const ball = document.getElementById('ball');
+            const shuffleBtn = document.getElementById('shuffle-btn');
+            const message = document.getElementById('cup-message');
+            let ballUnderCup = 1, shuffling = false;
+            const cupPositions = ['25%', '50%', '75%'];
+            function resetCups() {
+                shuffling = false; message.textContent = 'Choose a cup!'; shuffleBtn.textContent = 'Play Again'; shuffleBtn.disabled = false;
+                cups.forEach((cup, i) => { cup.style.transform = `translateX(-50%) translateX(${cupPositions[i]}) translateY(0)`; cup.style.zIndex = 1; cup.addEventListener('click', checkCup); });
+                ball.style.display = 'none';
+            }
+            function placeBall(cupIndex) { ball.style.left = cupPositions[cupIndex]; ball.style.transform = `translateX(0)`; ball.style.display = 'block'; ballUnderCup = cupIndex + 1; }
+            function shuffleAnimation() {
+                shuffling = true; shuffleBtn.disabled = true; message.textContent = 'Shuffling...';
+                cups.forEach(cup => cup.removeEventListener('click', checkCup));
+                let shuffleCount = 0; const maxShuffles = 8;
+                const interval = setInterval(() => {
+                    const i = Math.floor(Math.random()*3), j = (i + 1 + Math.floor(Math.random()*2)) % 3;
+                    const cupA=cups[i], cupB=cups[j], posA=cupA.style.transform, posB=cupB.style.transform;
+                    cupA.style.zIndex = 10; cupB.style.zIndex = 5; cupA.style.transform = posB; cupB.style.transform = posA;
+                    if (++shuffleCount >= maxShuffles) { clearInterval(interval); resetCups(); }
+                }, 500);
+            }
+            function checkCup(e) {
+                if (shuffling) return;
+                const clickedCup = e.currentTarget; const cupId = parseInt(clickedCup.id.split('-')[1]);
+                clickedCup.style.transform += ' translateY(-30px)';
+                if (cupId === ballUnderCup) {
+                    message.textContent = 'You found it!'; placeBall(cupId - 1);
+                    if (!gamesCompleted.cupShuffle) { gamesCompleted.cupShuffle = true; barricadeWindow('cup-shuffle'); checkAllGamesComplete(); }
+                } else {
+                    message.textContent = 'Wrong cup!'; const correctCup = document.getElementById(`cup-${ballUnderCup}`);
+                    correctCup.style.transform += ' translateY(-30px)'; placeBall(ballUnderCup - 1);
+                }
+                cups.forEach(cup => cup.removeEventListener('click', checkCup)); shuffleBtn.disabled = false;
+            }
+            shuffleBtn.addEventListener('click', () => {
+                shuffleBtn.textContent = 'Shuffle'; placeBall(Math.floor(Math.random() * 3));
+                const cupToHide = document.getElementById(`cup-${ballUnderCup}`);
+                cupToHide.style.transform += ' translateY(-30px)';
+                setTimeout(() => { cupToHide.style.transform = cupToHide.style.transform.replace(' translateY(-30px)', ''); ball.style.display = 'none'; setTimeout(shuffleAnimation, 500); }, 500);
+            });
+            resetCups(); message.textContent = 'Click "Shuffle" to start.'; shuffleBtn.disabled = false;
+        }
+    </script>
+</body>
+</html>
